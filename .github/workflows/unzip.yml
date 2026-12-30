@@ -1,0 +1,71 @@
+```yaml
+name: Download and Unzip
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download ZIP from BulkShare
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          URL="https://www.bulkshare.cloud/api/anonymous-download?id=2WtpFpX0Wq"
+
+          echo "Downloading archive..."
+
+          curl -fL \
+            --retry 3 \
+            --retry-delay 5 \
+            "$URL" \
+            -o downloaded.zip
+
+          echo "Downloaded size:"
+          du -h downloaded.zip
+
+          echo "Checking ZIP integrity..."
+          unzip -t downloaded.zip
+
+      - name: Extract ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          mkdir -p extracted
+
+          echo "Extracting archive..."
+          unzip -o downloaded.zip -d extracted
+
+          echo "Extraction complete."
+
+      - name: Commit extracted files
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          cp -a extracted/. .
+
+          rm -rf extracted downloaded.zip
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add -A
+
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: extract downloaded archive [skip ci]"
+            git push
+          else
+            echo "No changes to commit."
+          fi
+```
